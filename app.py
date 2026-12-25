@@ -14,10 +14,10 @@ from werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "super-secret-change-this-key-2026")
 
-# --- سیٹنگز (Hostinger کے Environment Variables میں رکھنا بہتر ہے) ---
-FIVESIM_API_KEY = os.environ.get("FIVESIM_API_KEY", "YOUR_5SIM_API_KEY_HERE")
+# --- بنیادی سیٹنگز (اب 5sim API Key ایڈمن پینل سے بدلی جا سکے گی) ---
+DEFAULT_FIVESIM_API_KEY = os.environ.get("FIVESIM_API_KEY", "YOUR_5SIM_API_KEY_HERE")
 FIVESIM_BASE_URL = "https://5sim.net/v1"
-PROFIT_MARGIN = 1.30  # 30% اضافی منافع
+DEFAULT_PROFIT_MARGIN = 1.30  # 30% اضافی منافع
 
 # Hostinger SMTP Email Settings (پاسورڈ ری سیٹ ای میل کے لیے)
 SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.hostinger.com")
@@ -49,6 +49,12 @@ def init_db():
             is_blocked INTEGER DEFAULT 0,
             google_auth INTEGER DEFAULT 0,
             created_at TEXT
+        )
+    """)
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT
         )
     """)
     c.execute("""
@@ -88,6 +94,10 @@ def init_db():
             created_at TEXT
         )
     """)
+    # ڈیفالٹ سیٹنگز محفوظ کریں
+    c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", ("fivesim_api_key", DEFAULT_FIVESIM_API_KEY))
+    c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", ("profit_margin", str(DEFAULT_PROFIT_MARGIN)))
+
     admin = c.execute("SELECT * FROM users WHERE email = ?", (ADMIN_EMAIL,)).fetchone()
     if not admin:
         c.execute(
@@ -98,6 +108,19 @@ def init_db():
     conn.close()
 
 init_db()
+
+# ڈیٹا بیس سے لائیو سیٹنگ پڑھنے کا فنکشن
+def get_setting(key, default=""):
+    conn = get_db()
+    row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    conn.close()
+    return row["value"] if row and row["value"] else default
+
+def set_setting(key, value):
+    conn = get_db()
+    conn.execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, str(value)))
+    conn.commit()
+    conn.close()
 
 def send_reset_email(to_email, code):
     try:
@@ -300,12 +323,15 @@ def payment_history():
     conn.close()
     return jsonify({"payments": [dict(r) for r in rows]})
 
+# اب یہ ہر بار ڈیٹا بیس سے تازہ API Key اٹھائے گا
 def fivesim_headers():
-    return {"Authorization": f"Bearer {FIVESIM_API_KEY}", "Accept": "application/json"}
+    api_key = get_setting("fivesim_api_key", DEFAULT_FIVESIM_API_KEY)
+    return {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
 
 @app.route("/api/prices")
 def get_prices():
     country = request.args.get("country", "russia")
+    profit_margin = float(get_setting("profit_margin", str(DEFAULT_PROFIT_MARGIN)))
     try:
         res = requests.get(f"{FIVESIM_BASE_URL}/guest/prices?country={country}", timeout=10)
         raw = res.json()
@@ -321,7 +347,7 @@ def get_prices():
                     min_cost = cost
                 total += count
             if min_cost is not None and total > 0:
-                price = round(min_cost * PROFIT_MARGIN, 2)
+                price = round(min_cost * profit_margin, 2)
                 if price <= min_cost:
                     price = round(min_cost + 0.02, 2)
                 services.append({"service": s_name, "price": price, "count": total})
@@ -345,7 +371,7 @@ def buy_number():
         res = requests.get(f"{FIVESIM_BASE_URL}/user/buy/activation/{country}/any/{service}", headers=fivesim_headers(), timeout=10)
         if res.status_code != 200:
             conn.close()
-            return jsonify({"error": "نمبر دستیاب نہیں ہے یا سرور بیلنس کم ہے۔"}), 400
+            return jsonify({"error": "نمبر دستیاب نہیں ہے یا سرور بیلنس/API Key کا مسئلہ ہے۔"}), 400
         order = res.json()
         conn.execute("UPDATE users SET balance = balance - ? WHERE id = ?", (price, user["id"]))
         conn.execute(
@@ -391,6 +417,7 @@ def cancel_order(order_id):
         return jsonify({"message": "آرڈر کینسل اور رقم واپس ہو گئی"})
     return jsonify({"error": "کینسل نہیں ہو سکا"}), 400
 
+# --- ایڈمن پینل APIs ---
 @app.route("/api/admin/data")
 @admin_required
 def admin_data():
@@ -404,8 +431,30 @@ def admin_data():
     conn.close()
     return jsonify({
         "payments": [dict(p) for p in payments],
-        "users": [dict(u) for u in users]
+        "users": [dict(u) for u in users],
+        "settings": {
+            "fivesim_api_key": get_setting("fivesim_api_key", DEFAULT_FIVESIM_API_KEY),
+            "profit_margin": get_setting("profit_margin", str(DEFAULT_PROFIT_MARGIN))
+        }
     })
+
+@app.route("/api/admin/settings", methods=["POST"])
+@admin_required
+def admin_save_settings():
+    data = request.json
+    api_key = data.get("fivesim_api_key", "").strip()
+    profit_margin = data.get("profit_margin", "1.30").strip()
+    if not api_key:
+        return jsonify({"error": "API Key خالی نہیں ہو سکتی"}), 400
+    try:
+        pm = float(profit_margin)
+        if pm < 1.0:
+            return jsonify({"error": "پرافٹ مارجن کم از کم 1.0 ہونا چاہیے (مثلاً 1.30 = 30% منافع)"}), 400
+    except ValueError:
+        return jsonify({"error": "پرافٹ مارجن درست نمبر میں لکھیں"}), 400
+    set_setting("fivesim_api_key", api_key)
+    set_setting("profit_margin", str(pm))
+    return jsonify({"message": "نئی API Key اور سیٹنگز محفوظ ہو گئیں! اب پوری ویب سائٹ یہی API استعمال کرے گی۔"})
 
 @app.route("/api/admin/payment/<int:pid>/<action>", methods=["POST"])
 @admin_required
