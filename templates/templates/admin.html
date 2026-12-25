@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>ایڈمن پینل - Shadow OTP</title>
+    <style>
+        body { background: #0f172a; color: #f8fafc; font-family: sans-serif; padding: 20px; }
+        .card { background: #1e293b; padding: 15px; border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.1); }
+        button { padding: 8px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin-left: 6px; }
+        .approve { background: #10b981; color: #fff; }
+        .reject { background: #ef4444; color: #fff; }
+        .block { background: #f59e0b; color: #000; }
+    </style>
+</head>
+<body>
+    <h2>ایڈمن کنٹرول پینل (<a href="/" style="color:#38bdf8;">واپس جائیں</a>)</h2>
+    <h3>پیمنٹ ریکویسٹس</h3>
+    <div id="paymentsBox"></div>
+    <h3>یوزرز لسٹ</h3>
+    <div id="usersBox"></div>
+    <script>
+        async function loadAdmin() {
+            const res = await fetch("/api/admin/data");
+            const data = await res.json();
+            document.getElementById("paymentsBox").innerHTML = data.payments.map(p => `
+                <div class="card">
+                    <strong>${p.email}</strong> | ${p.method} | <strong>$${p.amount}</strong> | TID: ${p.tid} | نمبر: ${p.sender_number}
+                    <p style="color:#cbd5e1; font-size:13px;">ثبوت / SMS: ${p.sms_proof}</p>
+                    <div>اسٹیٹس: <strong>${p.status}</strong></div>
+                    ${p.status === 'pending' ? `
+                        <div style="margin-top:8px;">
+                            <button class="approve" onclick="actPayment(${p.id}, 'approve')">✅ Approve (بیلنس ایڈ کریں)</button>
+                            <button class="reject" onclick="actPayment(${p.id}, 'reject')">❌ Reject (Wrong Error)</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join("");
+            document.getElementById("usersBox").innerHTML = data.users.map(u => `
+                <div class="card">
+                    <strong>${u.name}</strong> (${u.email}) | بیلنس: $${Number(u.balance).toFixed(2)} |
+                    اسٹیٹس: ${u.is_blocked ? 'بلاک' : 'فعال'}
+                    <button class="block" onclick="toggleBlock(${u.id})">${u.is_blocked ? 'ان بلاک کریں' : 'بلاک کریں'}</button>
+                </div>
+            `).join("");
+        }
+        async function actPayment(id, action) {
+            const note = action === 'reject' ? prompt("وجہ لکھیں (مثلاً Wrong TID):") : "Verified";
+            await fetch(`/api/admin/payment/${id}/${action}`, {
+                method: "POST", headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({ note })
+            });
+            loadAdmin();
+        }
+        async function toggleBlock(id) {
+            await fetch(`/api/admin/user/${id}/toggle-block`, { method: "POST" });
+            loadAdmin();
+        }
+        loadAdmin();
+    </script>
+</body>
+</html>
