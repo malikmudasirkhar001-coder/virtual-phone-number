@@ -3,35 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D ورچوئل نمبر OTP پینل</title>
+    <title>Shadow OTP 3D - ورچوئل نمبر پینل</title>
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
         body {
             background: radial-gradient(circle at top left, #1e1b4b, #0f172a 55%, #020617);
-            color: #f8fafc;
-            margin: 0;
-            padding: 15px;
-            min-height: 100vh;
+            color: #f8fafc; margin: 0; padding: 15px; min-height: 100vh;
         }
-        .container { max-width: 1000px; margin: 0 auto; }
+        .container { max-width: 1040px; margin: 0 auto; }
         .glass {
-            background: rgba(30, 41, 59, 0.55);
+            background: rgba(30, 41, 59, 0.58);
             backdrop-filter: blur(18px);
             border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 20px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.15);
-            transform-style: preserve-3d;
+            border-radius: 20px; padding: 22px; margin-bottom: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12);
         }
         .nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        .brand { font-size: 22px; font-weight: bold; color: #38bdf8; text-shadow: 0 0 15px rgba(56,189,248,0.6); }
-        .badge { background: rgba(74, 222, 128, 0.15); color: #4ade80; padding: 6px 14px; border-radius: 30px; font-weight: bold; border: 1px solid rgba(74,222,128,0.3); }
+        .brand { font-size: 22px; font-weight: bold; color: #38bdf8; text-shadow: 0 0 15px rgba(56,189,248,0.55); }
+        .badge { background: rgba(74, 222, 128, 0.15); color: #4ade80; padding: 7px 15px; border-radius: 30px; font-weight: bold; border: 1px solid rgba(74,222,128,0.35); }
         input, select, textarea, button {
-            width: 100%; padding: 12px; margin-top: 8px;
+            width: 100%; padding: 12px 14px; margin-top: 8px;
             border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);
-            background: rgba(15, 23, 42, 0.8); color: #fff; font-size: 14px;
+            background: rgba(15, 23, 42, 0.85); color: #fff; font-size: 14px; outline: none;
         }
+        input:focus, select:focus, textarea:focus { border-color: #38bdf8; }
         button {
             background: linear-gradient(135deg, #0284c7, #2563eb);
             border: none; font-weight: bold; cursor: pointer;
@@ -39,21 +34,22 @@
             transition: transform 0.15s, box-shadow 0.15s;
         }
         button:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(37, 99, 235, 0.5); }
-        .btn-green { background: linear-gradient(135deg, #059669, #10b981); }
-        .btn-red { background: linear-gradient(135deg, #dc2626, #ef4444); }
-        .btn-outline { background: transparent; border: 1px solid #38bdf8; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; margin-top: 15px; }
+        .btn-green { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); }
+        .btn-red { background: linear-gradient(135deg, #dc2626, #ef4444); box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3); }
+        .btn-outline { background: transparent; border: 1px solid #38bdf8; box-shadow: none; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; margin-top: 18px; }
         .card-3d {
-            background: rgba(15, 23, 42, 0.7);
+            background: rgba(15, 23, 42, 0.78);
             border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 16px; padding: 15px;
+            border-radius: 16px; padding: 16px;
             transition: transform 0.2s, border-color 0.2s;
         }
-        .card-3d:hover { transform: translateY(-5px) scale(1.02); border-color: #38bdf8; }
+        .card-3d:hover { transform: translateY(-4px); border-color: #38bdf8; }
         .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
         .tabs button { margin-top: 0; }
-        .hidden { display: none; }
-        .otp-code { font-size: 28px; letter-spacing: 5px; color: #4ade80; text-align: center; background: #020617; padding: 15px; border-radius: 12px; margin: 10px 0; }
+        .hidden { display: none !important; }
+        .otp-code { font-size: 30px; letter-spacing: 6px; color: #4ade80; text-align: center; background: #020617; padding: 15px; border-radius: 12px; margin: 12px 0; border: 1px solid rgba(74,222,128,0.25); }
+        .admin-btn { background: rgba(250, 204, 21, 0.15); color: #facc15; padding: 6px 14px; border-radius: 20px; text-decoration: none; font-weight: bold; border: 1px solid rgba(250,204,21,0.3); font-size: 13px; }
     </style>
 </head>
 <body>
@@ -62,8 +58,8 @@
         <div class="brand">⚡ Shadow OTP 3D</div>
         <div id="userBar" class="hidden" style="display:flex; gap:10px; align-items:center;">
             <span class="badge" id="balanceBadge">$0.00</span>
-            <a href="/admin" id="adminLink" class="hidden" style="color:#facc15; text-decoration:none; font-weight:bold;">ایڈمن پینل</a>
-            <button onclick="logout()" class="btn-red" style="width:auto; margin:0; padding:6px 14px;">لاگ آؤٹ</button>
+            <a href="admin.php" id="adminLink" class="admin-btn hidden">⚙️ ایڈمن پینل</a>
+            <button onclick="logout()" class="btn-red" style="width:auto; margin:0; padding:7px 14px;">لاگ آؤٹ</button>
         </div>
     </div>
 
@@ -102,7 +98,7 @@
         </div>
 
         <div id="activeOrder" class="glass hidden" style="border:1px solid #38bdf8;">
-            <h3>فعال نمبر (Active OTP)</h3>
+            <h3 style="margin-top:0;">فعال نمبر (Active OTP)</h3>
             <p>نمبر: <strong id="orderPhone" dir="ltr" style="color:#38bdf8; font-size:20px;"></strong></p>
             <div class="otp-code" id="orderOtp">----</div>
             <button onclick="cancelOrder()" class="btn-red">نمبر کینسل کریں (رقم واپس)</button>
@@ -110,25 +106,26 @@
 
         <div id="numbersTab" class="glass">
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <select id="countrySelect" onchange="loadPrices()" style="flex:1;">
+                <select id="countrySelect" onchange="loadPrices()" style="flex:1; min-width:180px;">
                     <option value="russia">روس (Russia)</option>
                     <option value="england">برطانیہ (UK)</option>
                     <option value="usa">امریکہ (USA)</option>
                     <option value="indonesia">انڈونیشیا (Indonesia)</option>
                     <option value="india">انڈیا (India)</option>
+                    <option value="philippines">فلپائن (Philippines)</option>
                 </select>
-                <input type="text" id="searchBox" placeholder="سروس تلاش کریں (whatsapp, tiktok)..." onkeyup="filterServices()" style="flex:1;">
+                <input type="text" id="searchBox" placeholder="سروس تلاش کریں (whatsapp, tiktok)..." onkeyup="filterServices()" style="flex:1; min-width:180px;">
             </div>
             <div id="servicesGrid" class="grid"></div>
         </div>
 
         <div id="walletTab" class="glass hidden">
-            <h3>پیمنٹ ایڈ کریں (JazzCash / EasyPaisa / Binance)</h3>
+            <h3 style="margin-top:0;">پیمنٹ ایڈ کریں (JazzCash / EasyPaisa / Binance)</h3>
             <p style="color:#cbd5e1; font-size:14px;">پیمنٹ بھیجنے کے بعد نیچے TID اور پورا تصدیقی میسج لکھ کر ریکویسٹ بھیجیں۔ ایڈمن کی تصدیق کے بعد بیلنس شامل ہو جائے گا۔</p>
             <select id="payMethod">
                 <option value="JazzCash">JazzCash (Manual Verify)</option>
                 <option value="EasyPaisa">EasyPaisa (Manual Verify)</option>
-                <option value="Binance">Binance Pay (Auto / Manual)</option>
+                <option value="Binance">Binance Pay (Manual Verify)</option>
             </select>
             <input type="text" id="paySender" placeholder="بھیجنے والا نمبر یا والٹ آئی ڈی">
             <input type="text" id="payTid" placeholder="ٹرانزیکشن آئی ڈی (TID)">
@@ -156,7 +153,7 @@
         if (tab === "wallet") loadPaymentHistory();
     }
     async function checkSession() {
-        const res = await fetch("/api/me");
+        const res = await fetch("api.php?action=me");
         if (res.ok) {
             const data = await res.json();
             enterDashboard(data.user, data.is_admin);
@@ -171,7 +168,7 @@
         loadPrices();
     }
     async function login() {
-        const res = await fetch("/api/login", {
+        const res = await fetch("api.php?action=login", {
             method: "POST", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({ email: loginEmail.value, password: loginPass.value })
         });
@@ -180,7 +177,7 @@
         enterDashboard(data.user, data.is_admin);
     }
     async function register() {
-        const res = await fetch("/api/register", {
+        const res = await fetch("api.php?action=register", {
             method: "POST", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({ name: regName.value, email: regEmail.value, password: regPass.value })
         });
@@ -189,7 +186,7 @@
         enterDashboard(data.user, false);
     }
     async function sendResetCode() {
-        const res = await fetch("/api/forgot-password", {
+        const res = await fetch("api.php?action=forgot_password", {
             method: "POST", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({ email: forgotEmail.value })
         });
@@ -198,7 +195,7 @@
         if (res.ok) document.getElementById("resetStep2").classList.remove("hidden");
     }
     async function confirmReset() {
-        const res = await fetch("/api/reset-password", {
+        const res = await fetch("api.php?action=reset_password", {
             method: "POST", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({ email: forgotEmail.value, code: resetCode.value, new_password: resetNewPass.value })
         });
@@ -207,25 +204,31 @@
         if (res.ok) showAuthTab("login");
     }
     async function logout() {
-        await fetch("/api/logout", { method: "POST" });
+        await fetch("api.php?action=logout", { method: "POST" });
         location.reload();
     }
     async function loadPrices() {
+        const grid = document.getElementById("servicesGrid");
+        grid.innerHTML = "<p style='color:#94a3b8;'>ریٹس لوڈ ہو رہے ہیں...</p>";
         const country = document.getElementById("countrySelect").value;
-        const res = await fetch(`/api/prices?country=${country}`);
+        const res = await fetch(`api.php?action=prices&country=${country}`);
         const data = await res.json();
         allServices = data.services || [];
         renderServices(allServices);
     }
     function renderServices(list) {
         const grid = document.getElementById("servicesGrid");
+        if (!list.length) {
+            grid.innerHTML = "<p style='color:#94a3b8;'>کوئی سروس نہیں ملی۔</p>";
+            return;
+        }
         grid.innerHTML = "";
         list.forEach(s => {
             const div = document.createElement("div");
             div.className = "card-3d";
             div.innerHTML = `
                 <div style="font-size:17px; font-weight:bold; text-transform:capitalize;">${s.service}</div>
-                <div style="display:flex; justify-content:space-between; margin:8px 0; color:#94a3b8; font-size:13px;">
+                <div style="display:flex; justify-content:space-between; margin:10px 0; color:#94a3b8; font-size:13px;">
                     <span>تعداد: ${s.count}</span>
                     <span style="color:#4ade80; font-weight:bold;">$${s.price}</span>
                 </div>
@@ -239,7 +242,7 @@
         renderServices(allServices.filter(s => s.service.toLowerCase().includes(q)));
     }
     async function buyNumber(service, price) {
-        const res = await fetch("/api/buy", {
+        const res = await fetch("api.php?action=buy", {
             method: "POST", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({ country: countrySelect.value, service, price })
         });
@@ -255,7 +258,7 @@
     }
     async function checkOtp() {
         if (!activeOrderId) return;
-        const res = await fetch(`/api/check/${activeOrderId}`);
+        const res = await fetch(`api.php?action=check&order_id=${activeOrderId}`);
         if (res.ok) {
             const data = await res.json();
             if (data.code) {
@@ -266,7 +269,7 @@
     }
     async function cancelOrder() {
         if (!activeOrderId) return;
-        const res = await fetch(`/api/cancel/${activeOrderId}`, { method: "POST" });
+        const res = await fetch(`api.php?action=cancel&order_id=${activeOrderId}`, { method: "POST" });
         const data = await res.json();
         alert(data.message || data.error);
         clearInterval(otpTimer);
@@ -274,7 +277,7 @@
         checkSession();
     }
     async function submitPayment() {
-        const res = await fetch("/api/payment/request", {
+        const res = await fetch("api.php?action=payment_request", {
             method: "POST", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({
                 method: payMethod.value,
@@ -289,7 +292,7 @@
         loadPaymentHistory();
     }
     async function loadPaymentHistory() {
-        const res = await fetch("/api/payment/history");
+        const res = await fetch("api.php?action=payment_history");
         const data = await res.json();
         const box = document.getElementById("paymentHistory");
         box.innerHTML = (data.payments || []).map(p => `
